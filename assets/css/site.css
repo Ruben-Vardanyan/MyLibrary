@@ -48,10 +48,11 @@ img { display: block; max-width: 100%; height: auto; }
 
 .mast { text-align: center; padding-top: clamp(36px, 7vw, 72px); }
 .mast .by { margin: 0; color: var(--muted); font-size: 1rem; }
-.mast h1 { margin: 8px 0 6px; font: 400 clamp(3rem, 11vw, 6.5rem)/.95 var(--display); }
+/* line-height leaves room for the descenders of both "y"s */
+.mast h1 { margin: 4px 0 clamp(10px, 2vw, 18px); font: 400 clamp(3rem, 11vw, 6.5rem)/1.2 var(--display); }
 .mast h1 span { color: var(--green); }
 .mast .sub { margin: 0 auto; max-width: 36rem; color: var(--muted); text-wrap: balance; }
-.rule { height: 7px; margin-top: clamp(26px, 5vw, 44px); border-top: 1px solid var(--text); border-bottom: 3px solid var(--text); }
+.rule { margin-top: clamp(26px, 5vw, 44px); border-top: 2px solid var(--text); }
 
 /* ---------- contents + chapters ---------- */
 
