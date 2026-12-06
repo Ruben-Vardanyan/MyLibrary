@@ -1,0 +1,884 @@
+:root {
+  --bg: #10131a;
+  --surface: #191e29;
+  --surface-2: #212838;
+  --line: #2c3446;
+  --text: #eef1f7;
+  --muted: #a7b0c4;
+  --x: #6ea8fe;
+  --o: #ffb86b;
+  --danger: #ff8080;
+  --accent: #6ea8fe;
+  --radius: 16px;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1000px 600px at 50% -10%, #1d2434 0%, transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.app {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.head {
+  text-align: center;
+}
+
+h1 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 32px;
+  line-height: 1.2;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  min-height: 24px;
+  transition: color .25s var(--ease);
+}
+
+.status.win-x { color: var(--x); }
+.status.win-o { color: var(--o); }
+.status.is-lost { color: var(--danger); }
+
+/* Back button - text only, centered */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-height: 44px;
+  padding: 8px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  transition: background .2s var(--ease), border-color .2s var(--ease),
+              color .2s var(--ease), transform .15s var(--ease);
+}
+
+.back:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.back:active { transform: scale(.99); }
+
+.back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Home page - credit line under the menu */
+.credit {
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Game menu - compact text buttons, no icons */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: background .2s var(--ease), border-color .2s var(--ease),
+              color .2s var(--ease), transform .15s var(--ease);
+}
+
+a.menu-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+a.menu-btn:active { transform: scale(.99); }
+
+a.menu-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Not built yet: recessed and muted, but still >= 4.5:1 */
+.menu-btn.is-soon {
+  cursor: default;
+  background: #151a23;
+  border-color: #232a38;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.soon {
+  font-size: 14px;
+  font-weight: 400;
+  color: #8b95a9;
+}
+
+/* Mode switch */
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.mode {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  min-height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .25s var(--ease), color .25s var(--ease);
+}
+
+.mode:hover { color: var(--text); }
+
+.mode.is-active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Board */
+.board-wrap { position: relative; }
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.cell {
+  appearance: none;
+  border: 0;
+  background: var(--surface-2);
+  border-radius: 12px;
+  aspect-ratio: 1 / 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 32px;
+  color: var(--text);
+  transition: background .2s var(--ease), transform .2s var(--ease);
+}
+
+.cell:hover:not(:disabled) {
+  background: #29334a;
+}
+
+.cell:active:not(:disabled) { transform: scale(.97); }
+
+.cell:disabled { cursor: default; }
+
+.cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cell .mark {
+  display: block;
+  line-height: 1;
+  animation: pop .25s var(--ease) both;
+}
+
+.cell.x .mark { color: var(--x); }
+.cell.o .mark { color: var(--o); }
+
+.cell.win {
+  background: #303c56;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(.5); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* End-of-round announcement */
+.result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--radius);
+  background: rgba(16, 19, 26, .58);
+  backdrop-filter: blur(2px);
+  text-align: center;
+  padding: 16px;
+  animation: result-in .3s var(--ease) both;
+}
+
+.result[hidden] { display: none; }
+
+/* Over a light or busy board - the Snake LCD, the 2048 tiles - the shared scrim
+   would drop the result text below 4.5:1, so there it must be near-opaque. */
+.result-lcd,
+.result-solid { background: rgba(16, 19, 26, .92); }
+
+.result-title {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 32px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.result-title.win-x { color: var(--x); }
+.result-title.win-o { color: var(--o); }
+.result-title.is-lost { color: var(--danger); }
+
+.result-sub {
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+@keyframes result-in {
+  from { opacity: 0; transform: scale(.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Hangman - gallows */
+.gallows {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.gallows svg {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gallows .frame {
+  stroke: var(--line);
+  stroke-width: 6;
+}
+
+.gallows .figure {
+  stroke: var(--text);
+  stroke-width: 5;
+}
+
+/* Parts are drawn as wrong guesses land, so they start hidden. */
+.gallows .part {
+  opacity: 0;
+  transition: opacity .3s var(--ease), stroke .3s var(--ease);
+}
+
+.gallows .part.is-on {
+  opacity: 1;
+  animation: pop .3s var(--ease) both;
+}
+
+.gallows .figure.is-dead { stroke: var(--danger); }
+
+/* Hangman - word and clue */
+.puzzle {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.word {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.letter {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 32px;
+  border-bottom: 2px solid var(--line);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.letter.is-shown { animation: pop .25s var(--ease) both; }
+
+/* Letters never guessed are revealed in red when the round is lost. */
+.letter.is-missed { color: var(--danger); }
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  max-width: 36ch;
+  margin-inline: auto;
+}
+
+/* Hangman - lives */
+.lives {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lives-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--x);
+  transition: background .3s var(--ease), transform .3s var(--ease);
+}
+
+.pip.is-gone {
+  background: var(--line);
+  transform: scale(.7);
+}
+
+/* Hangman - letter keyboard */
+.keys {
+  display: grid;
+  gap: 4px;
+}
+
+/* Phone keyboard: rows of 10 / 9 / 7. Each key spans 2 of 20 columns so the
+   short rows can be inset by half a key the way a real handset staggers them,
+   while every key keeps the same width. */
+.key-row {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 4px;
+}
+
+.key-row .key { grid-column: span 2; }
+.key-row-2 .key:first-child { grid-column-start: 2; }
+.key-row-3 .key:first-child { grid-column-start: 4; }
+
+.key {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease),
+              border-color .2s var(--ease), transform .15s var(--ease);
+}
+
+.key:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.key:active:not(:disabled) { transform: scale(.97); }
+
+.key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.key:disabled { cursor: default; }
+
+.key.is-hit {
+  background: var(--surface-2);
+  border-color: var(--x);
+  color: var(--x);
+}
+
+.key.is-miss {
+  background: #151a23;
+  border-color: #2c3446;
+  color: #8b95a9;
+}
+
+/* Connect Four - 7x6 board */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.slot {
+  appearance: none;
+  border: 0;
+  background: var(--surface-2);
+  border-radius: 50%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background .2s var(--ease);
+}
+
+.slot:hover:not(:disabled) { background: #29334a; }
+.slot:disabled { cursor: default; }
+
+.slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: transparent;
+  transition: background .2s var(--ease);
+}
+
+.slot.r .disc { background: var(--x); }
+.slot.y .disc { background: var(--o); }
+
+/* The winning four keep a ring so they read even against the result scrim.
+   It sits on the disc, not the slot - the disc covers the slot completely. */
+.slot.win { background: #303c56; }
+
+.slot.win .disc {
+  box-shadow: inset 0 0 0 4px var(--bg);
+}
+
+.disc.is-dropping {
+  animation: drop-in .32s var(--ease) both;
+}
+
+@keyframes drop-in {
+  from { transform: translateY(calc(var(--rows, 1) * -104%)); }
+  to   { transform: translateY(0); }
+}
+
+/* Memory Match - 4x3 board */
+.memory {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.card {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  aspect-ratio: 1 / 1;
+  min-height: 44px;
+  perspective: 600px;
+  cursor: pointer;
+}
+
+.card:disabled { cursor: default; }
+
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .4s var(--ease);
+}
+
+.card.is-up .card-inner { transform: rotateY(180deg); }
+
+.card-back,
+.card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  backface-visibility: hidden;
+}
+
+.card-back {
+  background: var(--surface-2);
+  transition: background .2s var(--ease);
+}
+
+/* A single muted dot keeps the face-down side quiet but not blank. */
+.card-back::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.card:hover:not(:disabled) .card-back { background: #29334a; }
+.card:active:not(:disabled) .card-inner { transform: scale(.97); }
+.card.is-up:active:not(:disabled) .card-inner { transform: rotateY(180deg) scale(.97); }
+
+.card-face {
+  background: #29334a;
+  transform: rotateY(180deg);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.card-face[data-tone="a"] { color: #6ea8fe; }
+.card-face[data-tone="b"] { color: #ffb86b; }
+.card-face[data-tone="c"] { color: #7ee0a8; }
+.card-face[data-tone="d"] { color: #c39bff; }
+.card-face[data-tone="e"] { color: #ff9ec4; }
+.card-face[data-tone="f"] { color: #6fe3e1; }
+.card-face[data-tone="g"] { color: #ffe066; }
+.card-face[data-tone="h"] { color: #b6c2d9; }
+
+/* Matched pairs settle back to recede behind the ones still in play. */
+.card.is-done .card-face {
+  background: var(--surface-2);
+  opacity: .55;
+}
+
+/* Snake - Nokia LCD panel */
+.lcd {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.lcd canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  image-rendering: pixelated;   /* keep the blocky pixels crisp when scaled up */
+  touch-action: none;           /* swipes steer the snake, they don't scroll */
+}
+
+/* Darts, Tank Battle, Bird Shoot, Ping Pong and Maze - like the LCD panel, but
+   smoothed: these are drawn with curves rather than pixel art, so they must not
+   be rendered pixelated. */
+.dartboard,
+.sky,
+.arena,
+.table,
+.maze {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.dartboard canvas,
+.sky canvas,
+.arena canvas,
+.table canvas,
+.maze canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  touch-action: none;           /* tapping plays, it does not scroll */
+}
+
+/* Snake - direction pad */
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  /* width is explicit: an auto inline margin on a column flex item cancels the
+     default stretch, which would shrink the pad to its content width */
+  width: 100%;
+  max-width: 232px;
+  margin-inline: auto;
+}
+
+.pad {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  min-height: 56px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease),
+              border-color .2s var(--ease), transform .15s var(--ease);
+}
+
+.pad:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pad:active { transform: scale(.96); }
+
+.pad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Ping Pong only moves up and down, so its pad is a single stacked column. */
+.dpad-updown {
+  grid-template-columns: 1fr;
+  max-width: 160px;
+}
+
+.dpad-updown .pad-up   { grid-column: 1; grid-row: 1; }
+.dpad-updown .pad-down { grid-column: 1; grid-row: 2; }
+
+.pad-up    { grid-column: 2; grid-row: 1; }
+.pad-left  { grid-column: 1; grid-row: 2; }
+.pad-right { grid-column: 3; grid-row: 2; }
+.pad-down  { grid-column: 2; grid-row: 3; }
+
+/* Scores */
+.scores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.scores.two { grid-template-columns: repeat(2, 1fr); }
+
+.score {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.score-label {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.score-value {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Actions */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.actions.one { grid-template-columns: 1fr; }
+
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: #10131a;
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: filter .2s var(--ease), transform .2s var(--ease);
+}
+
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(.98); }
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.btn-ghost:hover { color: var(--text); }
+
+/* 2048 - 4x4 board of sliding tiles */
+.tiles-panel {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+  touch-action: none;           /* swipes slide the tiles, they don't scroll */
+}
+
+/* The empty cells sit underneath; the tiles float over them. */
+.tile-grid {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.tile-slot {
+  background: #141a24;
+  border-radius: 12px;
+}
+
+.tiles {
+  position: absolute;
+  inset: 8px;
+}
+
+/* Tiles are placed by transform so moving one is a single eased slide.
+   A percentage here is a percentage of the tile itself, so one step across is
+   its own width plus the 8px gap. */
+.tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 24px) / 4);
+  height: calc((100% - 24px) / 4);
+  transform: translate(calc(var(--x) * (100% + 8px)), calc(var(--y) * (100% + 8px)));
+  transition: transform .12s var(--ease);
+}
+
+/* The face carries the look and the pop animations - the tile itself is busy
+   holding the position, and one element cannot animate two transforms. */
+.tile-face {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  background: #2c3446;
+  color: var(--text);
+}
+
+/* Long numbers step down the type scale so they never crowd the tile. */
+.tile-face.d3 { font-size: 24px; }
+.tile-face.d4 { font-size: 20px; }
+
+/* Dark on light from 16 up - every pairing here clears 4.5:1. */
+.t-2    { background: #2c3446; }
+.t-4    { background: #3b4762; }
+.t-8    { background: #4c5f8f; }
+.t-16   { background: #6ea8fe; color: #10131a; }
+.t-32   { background: #9cc4ff; color: #10131a; }
+.t-64   { background: #ffb86b; color: #10131a; }
+.t-128  { background: #ffa14a; color: #10131a; }
+.t-256  { background: #ff8f2e; color: #10131a; }
+.t-512  { background: #ffd166; color: #10131a; }
+.t-1024 { background: #ffe08a; color: #10131a; }
+.t-2048,
+.t-big  { background: #f3ecdc; color: #10131a; }
+
+.tile-face.is-new    { animation: tile-in .18s var(--ease) both; }
+.tile-face.is-merged { animation: tile-pop .2s var(--ease); }
+
+@keyframes tile-in {
+  from { opacity: 0; transform: scale(.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes tile-pop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
