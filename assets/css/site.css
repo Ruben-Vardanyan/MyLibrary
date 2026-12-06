@@ -65,20 +65,23 @@ img { display: block; max-width: 100%; height: auto; }
   position: fixed; inset: 0; z-index: 100;
   background: var(--ink);
   transition: opacity .5s ease, visibility .5s;
-  animation: loader-out .4s 3s forwards;
+  animation: loader-out .4s 4s forwards;
 }
 .loader.gone { opacity: 0; visibility: hidden; }
 .loader__inner { display: grid; gap: 14px; justify-items: center; transition: transform .5s ease; }
 .loader.gone .loader__inner { transform: translateY(-12px); }
 .loader__mark { font: 400 clamp(2.4rem, 8vw, 3.6rem)/1.2 var(--display); }
+/* wordmark and line stay hidden until the fonts are in, then fade in together */
+.js .loader__mark, .js .loader__line { opacity: 0; transition: opacity .3s ease; }
+.fonts-in .loader__mark, .fonts-in .loader__line { opacity: 1; }
 .loader__mark span { color: var(--green); }
 .loader__line { position: relative; display: block; width: min(220px, 60vw); height: 2px; overflow: hidden; background: var(--line); }
 .loader__line::after {
   content: ""; position: absolute; inset: 0;
   background: var(--green);
   transform: scaleX(0); transform-origin: left;
-  animation: line-fill .5s cubic-bezier(.22, .8, .24, 1) forwards;
 }
+.fonts-in .loader__line::after { animation: line-fill .5s cubic-bezier(.22, .8, .24, 1) forwards; }
 @keyframes line-fill { to { transform: scaleX(1); } }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
 
@@ -376,5 +379,6 @@ img { display: block; max-width: 100%; height: auto; }
   .entry, .shot img, .toc-mark.ready, .toc a b, .types button, .types button::after, .views button, .loader, .loader__inner { transition: none; }
   .entry:hover .shot img { transform: none; }
   .shot { animation: none; }
-  .loader__line::after { animation: none; transform: none; }
+  .loader__line::after, .fonts-in .loader__line::after { animation: none; transform: none; }
+  .js .loader__mark, .js .loader__line { transition: none; }
 }

@@ -56,7 +56,7 @@
   // ---------- cards ----------
 
   function entry(p) {
-    var demo = "projects/" + p.folder + "/";
+    var demo = "projects/" + p.folder + "/index.html"; // explicit file, so it also opens from disk
     var img = el("img", { src: "assets/shots/" + p.folder + ".webp", alt: "", width: "960", height: "600", loading: "lazy", decoding: "async" });
     var shot = el("a", { "class": "shot", href: demo, tabindex: "-1", "aria-hidden": "true" }, [img, el("i", { text: pad(p.no) })]);
     // fade each screenshot in once it has loaded
@@ -281,31 +281,48 @@
   $("year-now").textContent = new Date().getFullYear();
 
   // ---------- loading screen ----------
-  // Short on purpose: waits for the fonts and the first screenshots, never longer than 1.2 s.
+  // Waits for the fonts (so the title never flickers) and the first screenshots.
+  // The green line draws once the wordmark appears; the page is revealed when it has finished.
   var loader = $("loader");
   if (loader) {
-    var started = Date.now();
     var firstImgs = Array.prototype.slice.call(main.querySelectorAll(".shot img"), 0, 3);
+    // This script runs after the font stylesheets have loaded, so the fonts can be requested directly.
+    // The wordmark stays hidden until they are in (or 2.5 s pass on a slow or offline connection).
+    var fontsAt = null;
+    var fonts = new Promise(function (done) {
+      var ok = function () {
+        if (fontsAt) return;
+        fontsAt = Date.now();
+        document.documentElement.classList.add("fonts-in");
+        done();
+      };
+      if (!document.fonts || !document.fonts.load) return ok();
+      Promise.all([
+        document.fonts.load('400 1em "Fjalla One"', "MyLibrary"),
+        document.fonts.load('400 1em "Poppins"')
+      ]).then(ok, ok);
+      setTimeout(ok, 2500);
+    });
     var waits = firstImgs.map(function (img) {
       return img.complete ? Promise.resolve() : new Promise(function (r) {
         img.addEventListener("load", r);
         img.addEventListener("error", r);
       });
     });
-    if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
+    waits.push(fonts);
     var done = false;
     var finish = function () {
       if (done) return;
       done = true;
-      var wait = Math.max(0, 500 - (Date.now() - started)); // let the line finish drawing
+      var drawn = fontsAt ? Date.now() - fontsAt : 500;
       setTimeout(function () {
         loader.classList.add("gone");
         document.documentElement.classList.remove("loading");
         place();
         setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 600);
-      }, wait);
+      }, Math.max(0, 550 - drawn));
     };
     Promise.all(waits).then(finish, finish);
-    setTimeout(finish, 1200);
+    setTimeout(finish, 3200); // never hold the page longer than this
   }
 })();

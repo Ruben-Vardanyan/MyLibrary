@@ -13,7 +13,10 @@
   <script>document.documentElement.className += " js loading";</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Fjalla One (titles) uses display=block: the browser waits for it instead of drawing a stand-in font first.
+       Poppins (body text) can swap, so text is readable at once on slow connections. -->
+  <link href="https://fonts.googleapis.com/css2?family=Fjalla+One&display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
@@ -84,8 +87,8 @@
     <section class="after" aria-labelledby="after-title">
       <h2 id="after-title">Afterword</h2>
       <p>
-        This site has had three lives. <a href="projects/OldLibrary/">The first</a> (2021) was a page of links I kept
-        for myself. <a href="projects/MyLibrary-v2/">The second</a> (2023) added a side menu, copy buttons and a shelf of
+        This site has had three lives. <a href="projects/OldLibrary/index.html">The first</a> (2021) was a page of links I kept
+        for myself. <a href="projects/MyLibrary-v2/index.html">The second</a> (2023) added a side menu, copy buttons and a shelf of
         school textbooks for my classmates. This one brings every project I had on GitHub into a single repository,
         each with its full commit history, so you can see how the work changed from one year to the next.
       </p>
