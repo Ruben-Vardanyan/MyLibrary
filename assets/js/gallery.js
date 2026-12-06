@@ -69,31 +69,78 @@
   });
 
   // Mark the chapter being read in the contents list.
+  // One marker element slides between years instead of each row switching its own border.
   var links = toc.querySelectorAll("a");
+  var marker = el("li", { "class": "toc-mark", "aria-hidden": "true" });
+  toc.appendChild(marker);
+  var wide = window.matchMedia("(min-width: 980px)");
+  var current = null;
+
+  function place() {
+    var a = toc.querySelector("a.on");
+    if (!a) return;
+    if (wide.matches) {
+      marker.style.width = "";
+      marker.style.height = a.offsetHeight + "px";
+      marker.style.transform = "translateY(" + a.offsetTop + "px)";
+    } else {
+      var b = a.querySelector("b");
+      marker.style.height = "";
+      marker.style.width = b.offsetWidth + "px";
+      marker.style.transform = "translateX(" + b.offsetLeft + "px)";
+    }
+  }
+
   function mark(y) {
+    if (y === current) return;
+    current = y;
     links.forEach(function (a) {
       var on = a.getAttribute("data-year") === y;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
+    place();
+    // keep the active year in view in the phone strip
+    var a = toc.querySelector("a.on");
+    if (a && toc.scrollWidth > toc.clientWidth) {
+      toc.scrollTo({ left: a.offsetLeft - 8, behavior: "smooth" });
+    }
   }
-  if (links.length) mark(links[0].getAttribute("data-year"));
+
+  if (links.length) {
+    mark(links[0].getAttribute("data-year"));
+    // first placement without animation, then turn the slide on
+    requestAnimationFrame(function () { marker.classList.add("ready"); });
+  }
+  window.addEventListener("resize", place);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+
+  // When a year is clicked, go straight to it instead of flicking through every chapter on the way.
+  var lockUntil = 0;
+  links.forEach(function (a) {
+    a.addEventListener("click", function () {
+      lockUntil = Date.now() + 1200;
+      mark(a.getAttribute("data-year"));
+    });
+  });
 
   if ("IntersectionObserver" in window) {
     var visible = {};
     var io = new IntersectionObserver(function (list) {
       list.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+      if (Date.now() < lockUntil) return;
       var first = Array.prototype.find.call(main.children, function (s) { return visible[s.id]; });
-      if (first) {
-        mark(first.id.slice(1));
-        // keep the active year visible in the phone strip
-        var a = toc.querySelector(".on");
-        if (a && toc.scrollWidth > toc.clientWidth) {
-          toc.scrollTo({ left: a.parentNode.offsetLeft - 8, behavior: "smooth" });
-        }
-      }
+      if (first) mark(first.id.slice(1));
     }, { rootMargin: "-70px 0px -55% 0px" });
     Array.prototype.forEach.call(main.children, function (s) { io.observe(s); });
+    // after a click-scroll ends, sync with whatever is on screen
+    window.addEventListener("scroll", function () {
+      if (lockUntil && Date.now() >= lockUntil) {
+        lockUntil = 0;
+        var first = Array.prototype.find.call(main.children, function (s) { return visible[s.id]; });
+        if (first) mark(first.id.slice(1));
+      }
+    }, { passive: true });
   }
 
   document.getElementById("year-now").textContent = new Date().getFullYear();

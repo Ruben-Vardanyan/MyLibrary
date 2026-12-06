@@ -68,15 +68,27 @@ img { display: block; max-width: 100%; height: auto; }
 }
 .toc h2 { display: none; }
 .toc ol {
+  position: relative;
   display: flex; gap: 4px 22px; margin: 0; padding: 0; list-style: none;
   overflow-x: auto; scrollbar-width: none;
 }
 .toc ol::-webkit-scrollbar { display: none; }
 .toc a { display: flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; color: var(--muted); }
-.toc a b { font: 400 1.1rem var(--display); color: var(--text); }
+.toc a b { font: 400 1.1rem var(--display); color: var(--text); transition: color .3s ease; }
 .toc a small { font-size: .75rem; }
 .toc a.on b { color: var(--green); }
 .toc a:hover b { color: var(--green); }
+
+/* the green marker that slides to the year being read.
+   Phones: an underline under the year. Desktop: a bar on the left line. */
+.toc-mark {
+  position: absolute; left: 0; bottom: 6px;
+  width: 0; height: 2px;
+  border-radius: 2px;
+  background: var(--green);
+  pointer-events: none;
+}
+.toc-mark.ready { transition: transform .45s cubic-bezier(.22, .8, .24, 1), width .45s cubic-bezier(.22, .8, .24, 1), height .45s cubic-bezier(.22, .8, .24, 1); }
 
 .ch { padding-top: clamp(30px, 5vw, 48px); scroll-margin-top: 64px; }
 .ch header {
@@ -189,13 +201,13 @@ img { display: block; max-width: 100%; height: auto; }
   }
   .toc h2 { display: block; margin: 0 0 10px; font: 400 1.3rem var(--display); }
   .toc ol { flex-direction: column; gap: 0; overflow: visible; border-left: 1px solid var(--line); }
-  .toc a { justify-content: space-between; min-height: 40px; padding: 0 0 0 16px; margin-left: -1px; border-left: 2px solid transparent; }
-  .toc a.on { border-left-color: var(--green); }
+  .toc a { justify-content: space-between; min-height: 40px; padding: 0 0 0 16px; }
+  .toc-mark { left: -1px; top: 0; bottom: auto; width: 2px; height: 40px; }
   .ch { scroll-margin-top: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .entry, .shot img { transition: none; }
+  .entry, .shot img, .toc-mark.ready, .toc a b { transition: none; }
   .entry:hover .shot img { transform: none; }
 }
