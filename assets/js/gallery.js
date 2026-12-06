@@ -3,7 +3,16 @@
 
   var CODE = "https://github.com/Ruben-Vardanyan/MyLibrary/tree/master/projects/";
   var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  var TYPES = [
+    ["all", "All"],
+    ["games", "Games"],
+    ["ui", "Interface pieces"],
+    ["sites", "Sites and apps"],
+    ["old", "Old versions of this site"]
+  ];
   var notes = window.YEAR_NOTES || {};
+
+  // ---------- data ----------
 
   // Oldest first, so the numbers follow the order things were made.
   var projects = (window.PROJECTS || []).slice().sort(function (a, b) {
@@ -12,14 +21,17 @@
   projects.forEach(function (p, i) {
     p.no = i + 1;
     p.year = Number(p.date.slice(0, 4));
+    var typeName = (TYPES.filter(function (t) { return t[0] === p.type; })[0] || ["", ""])[1];
+    p.haystack = [p.name, p.folder, p.description, p.note || "", p.tags.join(" "), p.year, typeName]
+      .join(" ").toLowerCase();
   });
 
   var years = [];
   projects.forEach(function (p) { if (years.indexOf(p.year) === -1) years.push(p.year); });
-  // years is oldest first; chapter numbers come from that order, then we show the newest first.
 
-  var toc = document.getElementById("toc-list");
-  var main = document.getElementById("chapters");
+  // ---------- helpers ----------
+
+  function $(id) { return document.getElementById(id); }
 
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -32,44 +44,147 @@
   }
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  var toc = $("toc-list");
+  var main = $("chapters");
+  var typeBox = $("types");
+  var search = $("q");
+  var status = $("status");
+  var empty = $("empty");
+
+  // ---------- cards ----------
 
   function entry(p) {
     var demo = "projects/" + p.folder + "/";
-    return el("article", { "class": "entry" + (p.old ? " old" : "") }, [
-      el("a", { "class": "shot", href: demo, tabindex: "-1", "aria-hidden": "true" }, [
-        el("img", { src: "assets/shots/" + p.folder + ".webp", alt: "", width: "960", height: "600", loading: "lazy", decoding: "async" }),
-        el("i", { text: pad(p.no) })
-      ]),
+    var img = el("img", { src: "assets/shots/" + p.folder + ".webp", alt: "", width: "960", height: "600", loading: "lazy", decoding: "async" });
+    var shot = el("a", { "class": "shot", href: demo, tabindex: "-1", "aria-hidden": "true" }, [img, el("i", { text: pad(p.no) })]);
+    // fade each screenshot in once it has loaded
+    function loaded() { shot.classList.add("loaded"); }
+    if (img.complete && img.naturalWidth) loaded(); else img.addEventListener("load", loaded);
+    img.addEventListener("error", loaded);
+
+    var card = el("article", { "class": "entry" + (p.type === "old" ? " old" : "") }, [
+      shot,
       el("h4", {}, [p.name, p.note ? el("small", { text: p.note }) : null]),
-      el("div", { "class": "about" }, [el("p", { text: p.description }), el("p", { "class": "tech", text: p.tags.join(", ") })]),
+      el("div", { "class": "about" }, [
+        el("p", { text: p.description }),
+        el("p", { "class": "tech", text: p.tags.join(", ") })
+      ]),
       el("div", { "class": "act" }, [
-        el("a", { "class": "btn", href: demo, text: p.game ? "Play" : "Open", "aria-label": (p.game ? "Play " : "Open ") + p.name }),
+        el("a", { "class": "btn", href: demo, text: p.type === "games" ? "Play" : "Open", "aria-label": (p.type === "games" ? "Play " : "Open ") + p.name }),
         el("a", { "class": "code", href: CODE + p.folder, target: "_blank", rel: "noopener", text: "Code", "aria-label": "Code for " + p.name })
       ])
     ]);
+    p.card = card;
+    return card;
   }
 
+  var chapters = {};
   years.slice().reverse().forEach(function (y) {
     var items = projects.filter(function (p) { return p.year === y; }).reverse();
-    var chapter = ROMAN[years.indexOf(y)];
-    var count = items.length + (items.length === 1 ? " project" : " projects");
-
-    main.appendChild(el("section", { "class": "ch", id: "y" + y, "aria-labelledby": "h" + y }, [
+    var grid = el("div", { "class": "grid" }, items.map(entry));
+    var section = el("section", { "class": "ch", id: "y" + y, "aria-labelledby": "h" + y }, [
       el("header", {}, [
-        el("span", { "class": "num", text: "Chapter " + chapter }),
+        el("span", { "class": "num", text: "Chapter " + ROMAN[years.indexOf(y)] }),
         el("h3", { id: "h" + y, text: String(y) }),
         el("span", { "class": "note", text: notes[y] || "" })
       ]),
-      el("div", { "class": items.length === 1 ? "grid solo" : "grid" }, items.map(entry))
-    ]));
+      grid
+    ]);
+    main.insertBefore(section, empty);
 
-    toc.appendChild(el("li", {}, [
-      el("a", { href: "#y" + y, "data-year": String(y) }, [el("b", { text: String(y) }), el("small", { text: count })])
-    ]));
+    var count = el("small", { text: plural(items.length, "project", "projects") });
+    var link = el("a", { href: "#y" + y, "data-year": String(y) }, [el("b", { text: String(y) }), count]);
+    var li = el("li", {}, [link]);
+    toc.appendChild(li);
+
+    chapters[y] = { section: section, grid: grid, items: items, li: li, count: count };
   });
 
-  // Mark the chapter being read in the contents list.
-  // One marker element slides between years instead of each row switching its own border.
+  // ---------- type filter ----------
+
+  var state = { q: "", type: "all" };
+
+  TYPES.forEach(function (t) {
+    var n = t[0] === "all" ? projects.length : projects.filter(function (p) { return p.type === t[0]; }).length;
+    var b = el("button", { type: "button", "data-type": t[0], "aria-pressed": String(t[0] === "all") }, [
+      el("span", { text: t[1] }), el("small", { text: String(n) })
+    ]);
+    b.addEventListener("click", function () {
+      state.type = t[0];
+      typeBox.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      apply();
+    });
+    typeBox.appendChild(b);
+  });
+
+  // ---------- search + filter ----------
+
+  function apply() {
+    var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = 0;
+
+    years.forEach(function (y) {
+      var ch = chapters[y];
+      var visible = 0;
+      ch.items.forEach(function (p) {
+        var ok = (state.type === "all" || p.type === state.type) &&
+          words.every(function (w) { return p.haystack.indexOf(w) !== -1; });
+        p.card.hidden = !ok;
+        if (ok) visible++;
+      });
+      shown += visible;
+      ch.section.hidden = visible === 0;
+      ch.li.hidden = visible === 0;
+      ch.grid.classList.toggle("solo", visible === 1);
+      ch.count.textContent = visible === ch.items.length
+        ? plural(visible, "project", "projects")
+        : visible + " of " + ch.items.length;
+    });
+
+    var filtered = words.length > 0 || state.type !== "all";
+    status.textContent = filtered && shown > 0 ? "Showing " + shown + " of " + projects.length + "." : "";
+    empty.hidden = shown !== 0;
+    if (shown === 0) {
+      $("empty-text").textContent = state.q.trim()
+        ? "Nothing matches “" + state.q.trim() + "”" + (state.type !== "all" ? " in this type." : ".")
+        : "Nothing here.";
+    }
+    $("clear").hidden = !filtered;
+    current = null;
+    sync();
+  }
+
+  var timer;
+  search.addEventListener("input", function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { state.q = search.value; apply(); }, 120);
+  });
+  search.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && search.value) { search.value = ""; state.q = ""; apply(); }
+  });
+  // "/" jumps to the search box, like on GitHub
+  document.addEventListener("keydown", function (e) {
+    var tag = document.activeElement ? document.activeElement.tagName : "";
+    if (e.key === "/" && !/input|textarea|select/i.test(tag)) {
+      e.preventDefault();
+      search.focus();
+    }
+  });
+
+  function clearAll() {
+    search.value = "";
+    state.q = "";
+    state.type = "all";
+    typeBox.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-type") === "all")); });
+    apply();
+  }
+  $("clear").addEventListener("click", clearAll);
+  $("empty-clear").addEventListener("click", function () { clearAll(); search.focus(); });
+
+  // ---------- contents marker ----------
+
   var links = toc.querySelectorAll("a");
   var marker = el("li", { "class": "toc-mark", "aria-hidden": "true" });
   toc.appendChild(marker);
@@ -78,6 +193,7 @@
 
   function place() {
     var a = toc.querySelector("a.on");
+    marker.style.opacity = a ? "1" : "0";
     if (!a) return;
     if (wide.matches) {
       marker.style.width = "";
@@ -100,22 +216,25 @@
       if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
     place();
-    // keep the active year in view in the phone strip
     var a = toc.querySelector("a.on");
-    if (a && toc.scrollWidth > toc.clientWidth) {
-      toc.scrollTo({ left: a.offsetLeft - 8, behavior: "smooth" });
-    }
+    if (a && toc.scrollWidth > toc.clientWidth) toc.scrollTo({ left: a.offsetLeft - 8, behavior: "smooth" });
   }
 
-  if (links.length) {
-    mark(links[0].getAttribute("data-year"));
-    // first placement without animation, then turn the slide on
-    requestAnimationFrame(function () { marker.classList.add("ready"); });
+  // the first chapter still on screen below the sticky bar
+  function sync() {
+    var first = null;
+    years.slice().reverse().some(function (y) {
+      var s = chapters[y].section;
+      if (s.hidden) return false;
+      if (s.getBoundingClientRect().bottom > 90) { first = String(y); return true; }
+      return false;
+    });
+    if (first) { mark(first); return; }
+    current = null;
+    links.forEach(function (a) { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+    place();
   }
-  window.addEventListener("resize", place);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
 
-  // When a year is clicked, go straight to it instead of flicking through every chapter on the way.
   var lockUntil = 0;
   links.forEach(function (a) {
     a.addEventListener("click", function () {
@@ -124,24 +243,69 @@
     });
   });
 
-  if ("IntersectionObserver" in window) {
-    var visible = {};
-    var io = new IntersectionObserver(function (list) {
-      list.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+  var ticking = false;
+  window.addEventListener("scroll", function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
       if (Date.now() < lockUntil) return;
-      var first = Array.prototype.find.call(main.children, function (s) { return visible[s.id]; });
-      if (first) mark(first.id.slice(1));
-    }, { rootMargin: "-70px 0px -55% 0px" });
-    Array.prototype.forEach.call(main.children, function (s) { io.observe(s); });
-    // after a click-scroll ends, sync with whatever is on screen
-    window.addEventListener("scroll", function () {
-      if (lockUntil && Date.now() >= lockUntil) {
-        lockUntil = 0;
-        var first = Array.prototype.find.call(main.children, function (s) { return visible[s.id]; });
-        if (first) mark(first.id.slice(1));
-      }
-    }, { passive: true });
-  }
+      sync();
+    });
+  }, { passive: true });
+  window.addEventListener("resize", place);
 
-  document.getElementById("year-now").textContent = new Date().getFullYear();
+  // ---------- grid / list view ----------
+
+  var views = $("views");
+  function setView(v) {
+    document.body.classList.toggle("is-list", v === "list");
+    views.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === v)); });
+    try { localStorage.setItem("mylibrary-view", v); } catch (e) { /* storage off */ }
+    sync();
+    place();
+  }
+  views.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
+  });
+  var savedView = "grid";
+  try { savedView = localStorage.getItem("mylibrary-view") === "list" ? "list" : "grid"; } catch (e) { /* storage off */ }
+
+  // ---------- start ----------
+
+  setView(savedView);
+  apply();
+  requestAnimationFrame(function () { marker.classList.add("ready"); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+
+  $("year-now").textContent = new Date().getFullYear();
+
+  // ---------- loading screen ----------
+  // Short on purpose: waits for the fonts and the first screenshots, never longer than 1.2 s.
+  var loader = $("loader");
+  if (loader) {
+    var started = Date.now();
+    var firstImgs = Array.prototype.slice.call(main.querySelectorAll(".shot img"), 0, 3);
+    var waits = firstImgs.map(function (img) {
+      return img.complete ? Promise.resolve() : new Promise(function (r) {
+        img.addEventListener("load", r);
+        img.addEventListener("error", r);
+      });
+    });
+    if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      var wait = Math.max(0, 500 - (Date.now() - started)); // let the line finish drawing
+      setTimeout(function () {
+        loader.classList.add("gone");
+        document.documentElement.classList.remove("loading");
+        place();
+        setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 600);
+      }, wait);
+    };
+    Promise.all(waits).then(finish, finish);
+    setTimeout(finish, 1200);
+  }
 })();

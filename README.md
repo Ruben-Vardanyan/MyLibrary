@@ -6,7 +6,7 @@ A gallery of my front-end projects from 2019 to 2026, rebuilt into one site.
 
 ![MyLibrary home page](assets/home.webp)
 
-The home page is laid out like a book. There is one chapter per year, and every project is numbered in the order I made it. Each card opens a live demo and links to the code. All the projects used to live in separate repositories. I merged them here with `git subtree`, so each folder under `projects/` keeps its original commit history, going back to August 2019.
+The home page is laid out like a book. There is one chapter per year, and every project is numbered in the order I made it. Each card opens a live demo and links to the code. You can search by name, year or tech (press `/` to jump to the search box), filter by type (games, interface pieces, sites and apps, old versions of this site), and switch between a grid and a list. All the projects used to live in separate repositories. I merged them here with `git subtree`, so each folder under `projects/` keeps its original commit history, going back to August 2019.
 
 ## Projects
 
